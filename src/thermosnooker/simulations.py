@@ -341,8 +341,10 @@ class BrownianSimulation(MultiBallSimulation):
     with each collision
     """
 
-    def __init__(self,
-    c_radius=15,bb_radius=2,bb_mass=10,bb_at_centre=True,rmax=13):
+    def __init__(
+        self, c_radius=15, bb_radius=2, bb_mass=10, bb_at_centre=True, rmax=13,
+        *, collision_search="brute_force", seed=None,
+    ):
         """Initialise a MultiBallSimulation with one Brownian ball
 
         Args:
@@ -350,13 +352,17 @@ class BrownianSimulation(MultiBallSimulation):
             bb_radius (float): Radius of the brownian ball
             bb_mass (float): Mass of the brownian ball
             bb_at_centre (bool): If the brownian ball starts in the centre
-            rmax (int): Radius of the outermost ring for initialisation
+            rmax (float): Radius of the outermost ring for initialisation
+            collision_search (str): "brute_force" or "quadtree"
+            seed (int or None): Seed for reproducible initial velocities and
+                tracer placement
         """
-        MultiBallSimulation.__init__(self,c_radius,rmax=rmax)
+        rng = np.random.default_rng(seed)
+        super().__init__(c_radius, rmax=rmax, collision_search=collision_search, seed=rng)
         if bb_at_centre is True:
             ball_replaced = self._balls.pop(0)
         else:
-            ball_index = np.random.default_rng().integers(len(self._balls))
+            ball_index = rng.integers(len(self._balls))
             ball_replaced = self._balls.pop(ball_index)
         bb_pos = ball_replaced.pos().copy()
         bb_vel = ball_replaced.pos().copy()
@@ -369,15 +375,11 @@ class BrownianSimulation(MultiBallSimulation):
         self._bb_times = [0.0]
 
     def bb_positions(self):
-        """Get the positions of the big ball
-
-        Return:
-            tuple[float, float]: (x,y) position vector
-        """
+        """Get the list of tracer positions at the recorded times."""
         return self._bb_positions
 
     def bb_times(self):
-        """Get the times of the big ball collisions
+        """Get the tracer sample times, including all system collisions.
 
         Return:
             list[float]: times of collisions
